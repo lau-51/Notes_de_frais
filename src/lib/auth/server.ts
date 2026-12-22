@@ -31,6 +31,7 @@
  */
 import { betterAuth } from "better-auth";
 import { bearer, genericOAuth } from "better-auth/plugins";
+import { legacyOAuthCallback } from "./legacy-oauth-callback";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { randomBytes } from "node:crypto";
@@ -236,7 +237,13 @@ export const auth = betterAuth({
 
     // One genericOAuth provider per upstream (when auth is on), all federating
     // to the broker with the SAME client and differing only by the `idp` hint.
-    ...(grokOAuthPlugin ? [grokOAuthPlugin] : []),
+    ...(grokOAuthPlugin
+      ? [
+          grokOAuthPlugin,
+          // Keep the broker-allowlisted /api/auth/oauth2/callback/<id> path.
+          legacyOAuthCallback(GROK_PROVIDERS.map((p) => p.providerId)),
+        ]
+      : []),
 
     // Accept `Authorization: Bearer <session-token>` as an alternative to the
     // cookie. Needed for the LIVE PREVIEW: the app runs in an embedded iframe
